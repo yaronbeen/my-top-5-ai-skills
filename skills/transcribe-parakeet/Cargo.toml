@@ -1,0 +1,7 @@
+[package]
+name = "parakeet-transcribe"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+transcribe-rs = { version = "=0.3.3", features = ["onnx"] }

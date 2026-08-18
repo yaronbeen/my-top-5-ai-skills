@@ -1,0 +1,27 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Never commit OBS snapshots. Scene collections may contain private URLs.
+obs-backups/
+skills/obs-back-to-default/backups/
+
+# Generated transcripts, media, captions, and timestamp tables.
+_transcripts/
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.mp4
+*.mkv
+*.mov
+*.webm
+*.avi
+*.srt
+*.vtt
+*.tsv

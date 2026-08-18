@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stop Re-Prompting Your AI. Give It a Runbook.</title>
+  <style>
+    :root { color-scheme: light; --ink: #242424; --green: #1a8917; --soft: #f7f7f5; --line: #e5e5e2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; color: var(--ink); background: white; font-family: Georgia, Cambria, "Times New Roman", serif; line-height: 1.68; }
+    .toolbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: center; gap: 14px; padding: 11px 18px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.96); font-family: Arial, sans-serif; }
+    .toolbar button { padding: 9px 18px; border: 0; border-radius: 999px; background: var(--green); color: white; font-weight: 700; cursor: pointer; }
+    .toolbar span { color: #666; font-size: 14px; }
+    article { width: min(700px, calc(100% - 34px)); margin: 54px auto 90px; }
+    h1 { margin: 0 0 16px; font-family: Arial, sans-serif; font-size: clamp(42px, 7vw, 64px); line-height: 1.08; letter-spacing: -.035em; }
+    h2 { margin: 2.25em 0 .65em; font-family: Arial, sans-serif; font-size: clamp(28px, 4vw, 36px); line-height: 1.2; letter-spacing: -.02em; }
+    .subtitle { margin: 0 0 36px; color: #6b6b6b; font-size: 1.35rem; line-height: 1.45; }
+    p, li { font-size: 1.1rem; }
+    blockquote { margin: 30px 0; padding-left: 24px; border-left: 3px solid var(--ink); font-size: 1.25rem; font-style: italic; }
+    code { padding: .1em .3em; border-radius: 3px; background: var(--soft); font-family: Menlo, Monaco, Consolas, monospace; font-size: .86em; }
+    pre { overflow-x: auto; margin: 26px 0; padding: 20px; border-radius: 5px; background: #242424; color: #f5f5f5; line-height: 1.5; }
+    pre code { padding: 0; background: transparent; color: inherit; }
+    a { color: inherit; text-decoration-color: var(--green); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+    .rule { width: 80px; margin: 48px auto; border: 0; border-top: 1px solid #999; }
+    .takeaway { margin: 28px 0; padding: 20px 22px; border-radius: 5px; background: var(--soft); }
+    .takeaway strong { font-family: Arial, sans-serif; }
+    @media (max-width: 600px) { article { margin-top: 34px; } .toolbar { position: static; } }
+  </style>
+</head>
+<body>
+  <div class="toolbar" data-copy-ignore>
+    <button type="button" onclick="copyArticle()">Copy article for Medium</button>
+    <span id="copy-status" aria-live="polite">Rich text + plain text</span>
+  </div>
+
+  <article id="article">
+    <h1>Stop Re-Prompting Your AI. Give It a Runbook.</h1>
+    <p class="subtitle">Five practical skills that turn Claude Code from a smart improviser into something closer to a repeatable operator.</p>
+
+    <p>If you've explained the same task to an AI agent three times, you probably don't have a prompting problem.</p>
+
+    <p>You have a memory problem.</p>
+
+    <p>The model can understand your request perfectly. What it doesn't keep is the procedure you built around that request: the right tool, the exact order, the machine-specific settings, the failure you hit last Tuesday, and the check that tells "looks plausible" apart from "actually worked."</p>
+
+    <p>That's why I started turning repeated workflows into <strong>skills</strong>.</p>
+
+    <p>In Claude Code, a skill is a folder with a <code>SKILL.md</code> file and, when it helps, scripts or reference material. Claude can load it from the description, or you can call it directly with <code>/skill-name</code>.</p>
+
+    <pre><code>skill-name/
+  SKILL.md       # trigger, procedure, boundaries
+  scripts/       # deterministic execution
+  references/    # facts the workflow needs</code></pre>
+
+    <p>The Markdown isn't just a long prompt. It's what connects a plain-English request to a procedure that runs the same way every time.</p>
+
+    <p>Here are five examples from my own setup. They cover recovery, judgment, web data, media processing, and publishing. More to the point, each one shows a different reason to build a skill in the first place.</p>
+
+    <h2>1. Preserve the fix: OBS Back to Default</h2>
+
+    <p>The most personal skill in my collection exists because OBS settings love to drift right before I want to record a YouTube video.</p>
+
+    <p>My stack isn't exotic, but it has enough layers to get annoying: OBS, PipeWire, WirePlumber, ALSA, a Yeti Nano, a Brio backup mic, NVENC, scene sources, and global audio inputs.</p>
+
+    <p>After debugging it, I had a known-good state: 1080p30, 6000 kbps NVENC, MKV recording, a specific hardware gain, and one hard rule that the Yeti must not be opened twice by two OBS sources.</p>
+
+    <p>A generic prompt like "fix my OBS audio" throws all of that away. My skill keeps it.</p>
+
+    <p>The private workflow checks that OBS is closed, restores the known-good config, resets the audio chain, checks the duplicate source, and makes me do a short test recording. Closing OBS first matters, because OBS can overwrite the restored files when it exits.</p>
+
+    <p>The public version doesn't contain my scene collection or streaming config. It ships a safe snapshot-and-restore frame instead:</p>
+
+    <pre><code>OBS_SCENE_FILE=Main.json \
+OBS_PROFILE_NAME=Recording \
+bash skills/obs-back-to-default/scripts/restore.sh</code></pre>
+
+    <p>It restores and byte-compares the scene, profile, global config, and an optional WirePlumber file. It skips <code>service.json</code>, which can hold streaming credentials.</p>
+
+    <div class="takeaway"><strong>The lesson:</strong> a very specific skill can beat a broad one. Turn the painful fix you already found into a repair procedure before you forget it.</div>
+
+    <h2>2. Separate building from judging: Triple Review</h2>
+
+    <p>Agents have the same problem people do: when they make something, they can still see the intention behind it. Readers only see the artifact.</p>
+
+    <p>My <code>triple-review</code> skill sends the complete artifact to three reviewers that don't see each other's analysis:</p>
+
+    <ul>
+      <li>A skeptical reader attacks vague claims and boring sections.</li>
+      <li>A domain expert checks technical accuracy.</li>
+      <li>A target reader checks whether the result is actually useful.</li>
+    </ul>
+
+    <p>The main agent merges duplicates and sorts findings into release blockers, material weaknesses, and polish.</p>
+
+    <p>This isn't a magic voting system. Three runs of the same model can share the same bias, and agreement doesn't decide severity. What you get is separation between builder and reviewer, plus coverage from three explicit angles.</p>
+
+    <p>On the first draft of this article, the reviewers found broken code paths, a gap between my private OBS skill and the public version, and a weak explanation of Bright Data's role. Those were real defects, not style preferences.</p>
+
+    <div class="takeaway"><strong>The lesson:</strong> use AI to separate concerns. The thing that built the work shouldn't be the only thing that grades it, and three reports are useless unless someone merges them.</div>
+
+    <h2>3. Give research a data layer: Reddit Verdict with Bright Data</h2>
+
+    <p>The third pattern is different. The hard part isn't writing the verdict. It's getting enough structured evidence to make the verdict worth anything.</p>
+
+    <p><code>reddit-verdict</code> is an upstream skill published in Bright Data's Automation Library. It asks a practical question: what themes come up again and again when Reddit users discuss a product, especially when they explain why they switched?</p>
+
+    <p>Bright Data is what makes this more than a browser summary.</p>
+
+    <p>The skill uses Bright Data MCP's <code>search_engine</code> to find threads and <code>web_data_reddit_posts</code> from the <code>social</code> group to pull structured post data. The payload the skill describes includes comments, authors, dates, votes, replies, and community metadata.</p>
+
+    <p>That's a real advantage over opening a handful of Reddit tabs by hand. Bright Data handles proxy rotation, anti-bot access, and parser maintenance. The agent gets machine-readable records it can compare across several threads.</p>
+
+    <p>Claude Code setup:</p>
+
+    <pre><code>claude mcp add --transport sse brightdata \
+  "https://mcp.brightdata.com/sse?token=&lt;YOUR_API_KEY&gt;&amp;groups=social"
+claude mcp list</code></pre>
+
+    <p>The method leans on recurring themes, dates, switching stories, partial-coverage notes, and dissent. The published Clay example reports six threads, recurring criticism around learning curve and price, positive counter-evidence, and an explicit note that only 16 comments came back from a thread reporting 62.</p>
+
+    <p>That transparency matters, and it also sets the boundary. Reddit commenters aren't verified customers, search-ranked threads aren't a representative sample, and three similar comments don't add up to scientific truth. I use the output for research triage, then verify anything consequential.</p>
+
+    <div class="takeaway"><strong>The lesson:</strong> an agent's analysis is only as good as its evidence pipeline. Bright Data supplies on-demand structured web data, the skill supplies the research procedure, and the human keeps the judgment.</div>
+
+    <h2>4. Wrap local infrastructure: Transcribe Parakeet</h2>
+
+    <p>My YouTube workflow creates another repeated chore: one recording needs a transcript, captions, timestamps, and searchable text.</p>
+
+    <p>The <code>transcribe-parakeet</code> skill does this locally. FFmpeg converts the source into 16 kHz mono audio. The helper splits long media into bounded chunks. A local Parakeet TDT model returns word-level timing, and the Python layer rebuilds one timeline and writes SRT or VTT.</p>
+
+    <pre><code>audio/video
+  -> local FFmpeg conversion
+  -> measured chunks
+  -> Parakeet word timestamps
+  -> transcript + SRT/VTT + words.tsv</code></pre>
+
+    <p>The repository ships both the Python orchestration and the small Rust binary source that calls <code>transcribe-rs</code> 0.3.3. It no longer assumes a custom executable happens to live in my cache.</p>
+
+    <p>The safety details aren't glamorous, but they're exactly why this belongs in a skill: network protocols are blocked from FFmpeg input, output files get private permissions, stale captions are cleared between runs, and raw WAV chunks are opt-in.</p>
+
+    <p>Running locally avoids a hosted speech API, but it doesn't remove human QA. Product names, numbers, and unusual accents still need a look.</p>
+
+    <div class="takeaway"><strong>The lesson:</strong> a skill can make local infrastructure usable through plain language while the scripts keep the underlying work deterministic.</div>
+
+    <h2>5. Finish the workflow: Publish HTML</h2>
+
+    <p>The last skill solves a smaller problem that used to interrupt me constantly.</p>
+
+    <p>An agent generates a standalone HTML report. The result is good. Then it hands me a local path.</p>
+
+    <blockquote>A file on my laptop isn't a deliverable. A link is.</blockquote>
+
+    <p><code>publish-html</code> validates the file, normalizes a slug, deploys through Wrangler to Cloudflare Pages, pulls out the deployment URL, and returns it. Claude handles the conversation around it: public or casually gated, which file, which slug, and whether the deploy actually produced a URL.</p>
+
+    <p>The optional gate generates a random access code. I describe it as a casual deterrent on purpose, because the page content is encoded, not encrypted. Real private data needs server-side access control.</p>
+
+    <div class="takeaway"><strong>The lesson:</strong> skills earn their keep at handoff points. Automate the dull final step that turns work into something another person can actually use.</div>
+
+    <hr class="rule">
+
+    <h2>The anatomy of a skill worth keeping</h2>
+
+    <p>These examples do different jobs, but every skill I keep has the same core:</p>
+
+    <ol>
+      <li><strong>A clear trigger.</strong> Claude knows when the procedure applies.</li>
+      <li><strong>Explicit inputs.</strong> Files, credentials, choices, and prerequisites are named.</li>
+      <li><strong>A stable sequence.</strong> The important steps don't depend on the model remembering them.</li>
+      <li><strong>Deterministic tools.</strong> Scripts and APIs do what scripts and APIs are good at.</li>
+      <li><strong>Known failure modes.</strong> The skill carries lessons from earlier mistakes.</li>
+      <li><strong>An honest finish line.</strong> Mechanical workflows get verified; judgment workflows show their evidence and their uncertainty.</li>
+    </ol>
+
+    <p>That's why I don't think of skills as prompt collections. They're small runbooks an agent can find and run.</p>
+
+    <p>Your first one doesn't need to be impressive. It might restore a demo account, format a weekly investor update, qualify inbound leads, check invoices, prep a client folder, or run the same release checklist every Friday.</p>
+
+    <p>Pick the task where you keep muttering, "I already explained this." That's the one to build first.</p>
+
+    <p>The full collection, including the exact upstream Reddit Verdict skill, sanitized scripts, tests, and security notes, is here:</p>
+
+    <p><strong><a href="https://github.com/yaronbeen/my-top-5-ai-skills">github.com/yaronbeen/my-top-5-ai-skills</a></strong></p>
+
+    <hr class="rule">
+
+    <p><strong>References</strong></p>
+    <ul>
+      <li><a href="https://code.claude.com/docs/en/skills">Claude Code skills documentation</a></li>
+      <li><a href="https://docs.brightdata.com/ai/mcp-server/integrations/claude-code">Bright Data MCP for Claude Code</a></li>
+      <li><a href="https://docs.brightdata.com/ai/mcp-server/tools">Bright Data MCP tools</a></li>
+      <li><a href="https://docs.brightdata.com/datasets/scrapers/reddit/introduction">Bright Data Reddit Scraper API</a></li>
+      <li><a href="https://brightdata-automation-library.onrender.com/skill-reddit-verdict.html">Reddit Verdict skill</a></li>
+    </ul>
+  </article>
+
+  <script>
+    async function copyArticle() {
+      const article = document.getElementById('article');
+      const status = document.getElementById('copy-status');
+      const html = article.innerHTML;
+      const text = article.innerText;
+      try {
+        await navigator.clipboard.write([
+          new ClipboardItem({
+            'text/html': new Blob([html], { type: 'text/html' }),
+            'text/plain': new Blob([text], { type: 'text/plain' })
+          })
+        ]);
+        status.textContent = 'Copied. Paste into Medium.';
+      } catch (error) {
+        const range = document.createRange();
+        range.selectNodeContents(article);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        status.textContent = 'Article selected. Press Ctrl+C, then paste into Medium.';
+      }
+    }
+  </script>
+</body>
+</html>
