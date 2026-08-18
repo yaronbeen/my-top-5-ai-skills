@@ -1,49 +1,55 @@
 # My Top 5 AI Skills
 
-Five practical agent skills I use for publishing, adversarial review, local transcription, OBS recovery, and Reddit product research.
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+![Built for Claude Code](https://img.shields.io/badge/built%20for-Claude%20Code-8A2BE2)
+![Skills: 5](https://img.shields.io/badge/skills-5-informational)
 
-This repository is the companion to the Substack draft in [`article/substack-draft.md`](article/substack-draft.md).
+Five agent skills I actually use with Claude Code, packaged so you can install and run them. They cover publishing, adversarial review, local transcription, OBS recovery, and Reddit product research.
 
-## Dependencies and Setup
+This repository is the companion to two articles in [`article/`](article/): a [Substack version](article/substack.html) and a [Medium version](article/medium.html).
 
-| Skill | What it does | Dependency | Required setup |
-|---|---|---|---|
-| [`publish-html`](skills/publish-html/) | Deploys a standalone HTML file to Cloudflare Pages | Node.js, Wrangler, and Cloudflare Pages | Run `npm install --global wrangler`, authenticate with `wrangler login` or `CLOUDFLARE_API_TOKEN`, create a Pages project, and set `CF_PAGES_PROJECT` |
-| [`triple-review`](skills/triple-review/) | Runs three independent review lenses and merges their findings | Claude Code with subagent support | Allow the skill to launch three independent review agents in parallel |
-| [`transcribe-parakeet`](skills/transcribe-parakeet/) | Produces local transcripts, word timestamps, SRT, and optional VTT | Python 3, FFmpeg/FFprobe, Rust/Cargo, and a local Parakeet model | Build the vendored binary with `cargo build --release --manifest-path skills/transcribe-parakeet/Cargo.toml`; set model/binary overrides when needed |
-| [`obs-back-to-default`](skills/obs-back-to-default/) | Restores a private known-good OBS scene, profile, global config, and optional WirePlumber file | OBS Studio on Linux and Bash | Set `OBS_SCENE_FILE` and `OBS_PROFILE_NAME`, close OBS, then create a private snapshot with the bundled `snapshot.sh` |
-| [`reddit-verdict`](skills/reddit-verdict/) | Synthesizes recurring Reddit product feedback | Bright Data MCP `search_engine` and `web_data_reddit_posts` | Add Bright Data MCP with the `social` group, then verify it with `claude mcp list` |
+## What is a skill?
+
+In Claude Code, a skill is a folder with a required `SKILL.md` file and optional scripts or references. Claude loads it when your request matches its description, or you invoke it directly with `/skill-name`.
+
+```text
+skill-name/
+  SKILL.md     # when to use it and the procedure to follow
+  scripts/     # deterministic work the agent can run
+  README.md    # human-facing docs (this repo adds one per skill)
+```
+
+The value isn't the prompt text. It's the tools, the order, the failure modes, and the checks that the agent no longer has to reconstruct each time. See the [Claude Code skills docs](https://code.claude.com/docs/en/skills) for the full standard.
+
+## The five skills
+
+| Skill | What it does | Main dependency |
+|---|---|---|
+| [Publish HTML](skills/publish-html/) | Deploys a standalone HTML file to Cloudflare Pages and returns a live URL | Node.js, Wrangler, Cloudflare Pages |
+| [Triple Review](skills/triple-review/) | Runs three independent review lenses in parallel and merges them into one prioritized list | Claude Code subagents |
+| [Transcribe Parakeet](skills/transcribe-parakeet/) | Turns a local audio or video file into a transcript, timestamps, and SRT/VTT, fully offline | Python 3, FFmpeg, Rust/Cargo, a local Parakeet model |
+| [OBS Back to Default](skills/obs-back-to-default/) | Restores a private known-good OBS scene, profile, global config, and optional WirePlumber file | OBS Studio on Linux, Bash |
+| [Reddit Verdict (Powered by Bright Data)](skills/reddit-verdict/) | Synthesizes recurring Reddit product feedback from real threads and comments | Bright Data MCP (`search_engine`, `web_data_reddit_posts`) |
+
+Each skill folder has its own README with prerequisites, usage, and boundaries.
 
 ## Install
 
-Claude Code discovers personal skills at `~/.claude/skills/<name>/SKILL.md`. From the repository root, install exactly one allowlisted skill with one command:
+Claude Code discovers personal skills at `~/.claude/skills/<name>/SKILL.md`. From the repository root, install one allowlisted skill with a single command:
 
 ```bash
 bash scripts/install-skill.sh publish-html
 ```
 
-The installer copies the complete skill directory, including supporting scripts and provenance files, to `~/.claude/skills/publish-html/`. Set `CLAUDE_SKILLS_DIR` to use another Claude Code skills directory. Replace `publish-html` with any skill name from the table; missing, multiple, unknown, and path-traversal inputs are rejected.
+The installer copies the whole skill directory, including supporting scripts and provenance files, to `~/.claude/skills/publish-html/`. Set `CLAUDE_SKILLS_DIR` to target a different skills directory. Replace `publish-html` with any name from the table. Missing, multiple, unknown, and path-traversal inputs are rejected.
 
-Claude Code watches existing skill directories for changes. Restart only if the top-level `~/.claude/skills/` directory did not exist when the session started. The invocation format is `/skill-name`; for example:
+Claude Code watches existing skill directories for changes. Restart only if the top-level `~/.claude/skills/` directory did not exist when the session started. Invoke a skill by typing its name:
 
 ```text
 /publish-html
 ```
 
-## Why These Are Sanitized
-
-The public versions are not raw copies of a live workstation. They intentionally remove:
-
-- Personal home paths and account names
-- Cloudflare project identifiers and access names
-- OBS device serials and actual scene/profile snapshots
-- Credentials, API tokens, and streaming configuration
-
-The OBS scripts keep snapshots under `$HOME/.local/share/obs-back-to-default` by default, outside this repository. Do not commit OBS snapshots: scene collections can contain private browser-source URLs, and `service.json` can contain streaming credentials.
-
-The optional HTML access gate generates a random throwaway code, but it remains only a casual deterrent. Its payload is encoded, not encrypted. Do not use it for sensitive data.
-
-## Bright Data Setup
+## Bright Data setup (for Reddit Verdict)
 
 Create a Bright Data account and API key, then add the remote MCP server to Claude Code:
 
@@ -53,9 +59,24 @@ claude mcp add --transport sse brightdata \
 claude mcp list
 ```
 
-Never commit or publish the real token. The `social` group exposes Bright Data's structured Reddit tool. Check the current [Bright Data MCP tools reference](https://docs.brightdata.com/ai/mcp-server/tools) for account, usage, and billing details.
+The `social` group exposes Bright Data's structured Reddit tool. Never commit or publish the real token. See the [Bright Data MCP tools reference](https://docs.brightdata.com/ai/mcp-server/tools) for account, usage, and billing details.
 
-## Test
+## Repository layout
+
+```text
+my-top-5-ai-skills/
+  skills/
+    publish-html/          # deploy HTML to Cloudflare Pages
+    triple-review/         # three-reviewer merge
+    transcribe-parakeet/   # local transcription (Python + Rust source)
+    obs-back-to-default/   # OBS snapshot and restore
+    reddit-verdict/        # exact upstream Bright Data skill + notes
+  scripts/install-skill.sh # allowlisted one-skill installer
+  tests/                   # behavior and public-safety checks
+  article/                 # Substack and Medium HTML, plus the markdown draft
+```
+
+## Testing
 
 ```bash
 bash tests/test_install_skill.sh
@@ -64,11 +85,20 @@ bash tests/test_obs_scripts.sh
 python3 -m unittest tests/test_transcribe_helpers.py tests/test_repository.py
 ```
 
-The repository tests validate skill metadata, portable path patterns, generated-output ignores, and secret-shaped assignments. Maintainers can provide private terms at test time through `PUBLIC_REPOSITORY_PRIVATE_DENYLIST`; those terms are not stored in the public test source.
+The repository tests check skill metadata, portable path patterns, generated-output ignore rules, secret-shaped assignments, and the pinned Reddit Verdict hash. Maintainers can pass private terms at test time through `PUBLIC_REPOSITORY_PRIVATE_DENYLIST` without storing them in the public test source.
 
-## Upstream Credit
+## What is sanitized, and why
 
-The `reddit-verdict` directory contains the exact skill downloaded from Bright Data's public [Reddit Verdict skill](https://brightdata-automation-library.onrender.com/skill-reddit-verdict.html) through a [ToolMonsters Gist](https://gist.github.com/ToolMonsters/84a4b926a148716a0ff28951642efbbf). Its revision and SHA-256 are recorded in [`skills/reddit-verdict/UPSTREAM.md`](skills/reddit-verdict/UPSTREAM.md). [`skills/reddit-verdict/README.md`](skills/reddit-verdict/README.md) documents evidence and prompt-injection boundaries without modifying the upstream file.
+These are reusable procedures, not copies of a live workstation. The public versions remove personal home paths, account names, Cloudflare project identifiers, OBS device serials, real scene and profile snapshots, and any credentials.
+
+- OBS snapshots stay under `$HOME/.local/share/obs-back-to-default` by default, outside this repository. Scene collections can contain private browser-source URLs, and `service.json` can contain streaming credentials, so snapshots are never committed.
+- The Publish HTML access gate generates a random throwaway code, but it is only a casual deterrent. The page payload is encoded, not encrypted. Do not use it for sensitive data.
+
+See [`SECURITY.md`](SECURITY.md) for the full boundary.
+
+## Upstream credit
+
+The [`reddit-verdict`](skills/reddit-verdict/) directory holds the exact skill downloaded from Bright Data's public [Reddit Verdict skill](https://brightdata-automation-library.onrender.com/skill-reddit-verdict.html) through a [ToolMonsters Gist](https://gist.github.com/ToolMonsters/84a4b926a148716a0ff28951642efbbf). Its revision and SHA-256 are recorded in [`skills/reddit-verdict/UPSTREAM.md`](skills/reddit-verdict/UPSTREAM.md), and a test pins that hash so the file cannot drift. `SKILL.md` is left byte-for-byte unchanged; the "Powered by Bright Data" name and the usage notes live in the skill's [README](skills/reddit-verdict/README.md).
 
 ## License
 
