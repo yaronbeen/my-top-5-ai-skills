@@ -34,3 +34,6 @@ AGENT.md
 LEARNINGS.md
 TECH_DEBT.md
 handover/
+
+# Rust build output
+skills/transcribe-parakeet/target/

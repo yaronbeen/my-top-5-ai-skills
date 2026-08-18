@@ -23,7 +23,7 @@ bash scripts/install-skill.sh transcribe-parakeet
 cargo build --release --manifest-path skills/transcribe-parakeet/Cargo.toml
 ```
 
-The Rust source is vendored in [`src/main.rs`](src/main.rs) with the dependency pinned in [`Cargo.toml`](Cargo.toml), so the binary is reproducible rather than assumed to exist in a private cache.
+The Rust source is vendored in [`src/main.rs`](src/main.rs), with `transcribe-rs` pinned in [`Cargo.toml`](Cargo.toml) and the full dependency graph locked in [`Cargo.lock`](Cargo.lock), so the build resolves the same versions that produced the tested binary rather than assuming one exists in a private cache.
 
 ## Use
 
