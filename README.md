@@ -6,8 +6,6 @@
 
 Five agent skills I actually use with Claude Code, packaged so you can install and run them. They cover publishing, adversarial review, local transcription, OBS recovery, and Reddit product research.
 
-This repository is the companion to two articles in [`article/`](article/): a [Substack version](article/substack.html) and a [Medium version](article/medium.html).
-
 ## What is a skill?
 
 In Claude Code, a skill is a folder with a required `SKILL.md` file and optional scripts or references. Claude loads it when your request matches its description, or you invoke it directly with `/skill-name`.
@@ -49,9 +47,67 @@ Claude Code watches existing skill directories for changes. Restart only if the 
 /publish-html
 ```
 
-## Bright Data setup (for Reddit Verdict)
+## Setup
 
-Create a Bright Data account and API key, then add the remote MCP server to Claude Code:
+Two skills work as soon as you install them: `triple-review` runs on Claude Code subagents, and `reddit-verdict` only needs Bright Data (below). The other three need a few tools installed. Each skill's own README has the full details; the short version is here.
+
+### Give this to your agent
+
+Paste this into Claude Code (or any coding agent) to install and finish setup for you:
+
+```text
+Clone https://github.com/yaronbeen/my-top-5-ai-skills and install its skills into
+my Claude Code personal skills directory. For each skill I name, run:
+  bash scripts/install-skill.sh <name>
+
+Then help me finish setup:
+- publish-html: install wrangler, run `wrangler login`, create a Cloudflare Pages
+  project, and set CF_PAGES_PROJECT to that project name.
+- transcribe-parakeet: install ffmpeg and Rust, run
+  `cargo build --release --manifest-path skills/transcribe-parakeet/Cargo.toml`,
+  and ask me for the path to a local Parakeet TDT model.
+- obs-back-to-default: set OBS_SCENE_FILE and OBS_PROFILE_NAME, tell me to close
+  OBS, then run scripts/snapshot.sh to capture my known-good state.
+- reddit-verdict: add Bright Data MCP and verify it with `claude mcp list`.
+
+Never write my real Bright Data token into any file or commit.
+```
+
+### Publish HTML
+
+```bash
+npm install --global wrangler
+wrangler login                       # or set the CLOUDFLARE_API_TOKEN env var
+wrangler pages project create my-pages --production-branch main
+export CF_PAGES_PROJECT=my-pages
+```
+
+The `--gate` mode is a casual deterrent, not encryption. Don't publish secrets with it.
+
+### Transcribe Parakeet
+
+```bash
+sudo apt install ffmpeg               # or your platform's package manager
+curl https://sh.rustup.rs -sSf | sh  # Rust and Cargo
+cargo build --release --manifest-path skills/transcribe-parakeet/Cargo.toml
+```
+
+You also need a local Parakeet TDT model directory. Point at it with `--model-dir` or the `PARAKEET_MODEL_DIR` env var.
+
+### OBS Back to Default
+
+```bash
+export OBS_SCENE_FILE="Main.json"      # basename only
+export OBS_PROFILE_NAME="Recording"    # basename only
+# close OBS first, then capture your known-good state
+bash skills/obs-back-to-default/scripts/snapshot.sh
+```
+
+The snapshot is written outside this repository and is git-ignored. Keep it private; scene files can contain browser-source URLs.
+
+### Reddit Verdict (Powered by Bright Data)
+
+Create a Bright Data account and API key, then add the MCP server to Claude Code:
 
 ```bash
 claude mcp add --transport sse brightdata \
@@ -59,7 +115,7 @@ claude mcp add --transport sse brightdata \
 claude mcp list
 ```
 
-The `social` group exposes Bright Data's structured Reddit tool. Never commit or publish the real token. See the [Bright Data MCP tools reference](https://docs.brightdata.com/ai/mcp-server/tools) for account, usage, and billing details.
+The `social` group exposes Bright Data's structured Reddit tool. Keep the token out of source control. See the [Bright Data MCP tools reference](https://docs.brightdata.com/ai/mcp-server/tools) for account, usage, and billing details.
 
 ## Repository layout
 
@@ -73,7 +129,6 @@ my-top-5-ai-skills/
     reddit-verdict/        # exact upstream Bright Data skill + notes
   scripts/install-skill.sh # allowlisted one-skill installer
   tests/                   # behavior and public-safety checks
-  article/                 # Substack and Medium HTML, plus the markdown draft
 ```
 
 ## Testing
@@ -87,14 +142,9 @@ python3 -m unittest tests/test_transcribe_helpers.py tests/test_repository.py
 
 The repository tests check skill metadata, portable path patterns, generated-output ignore rules, secret-shaped assignments, and the pinned Reddit Verdict hash. Maintainers can pass private terms at test time through `PUBLIC_REPOSITORY_PRIVATE_DENYLIST` without storing them in the public test source.
 
-## What is sanitized, and why
+## Security
 
-These are reusable procedures, not copies of a live workstation. The public versions remove personal home paths, account names, Cloudflare project identifiers, OBS device serials, real scene and profile snapshots, and any credentials.
-
-- OBS snapshots stay under `$HOME/.local/share/obs-back-to-default` by default, outside this repository. Scene collections can contain private browser-source URLs, and `service.json` can contain streaming credentials, so snapshots are never committed.
-- The Publish HTML access gate generates a random throwaway code, but it is only a casual deterrent. The page payload is encoded, not encrypted. Do not use it for sensitive data.
-
-See [`SECURITY.md`](SECURITY.md) for the full boundary.
+See [`SECURITY.md`](SECURITY.md) for what is kept out of this repository and the limits of the Publish HTML gate.
 
 ## Upstream credit
 

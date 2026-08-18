@@ -25,3 +25,6 @@ _transcripts/
 *.srt
 *.vtt
 *.tsv
+
+# Article drafts are kept locally, not shipped in the public repo.
+article/

@@ -121,25 +121,6 @@ class RepositoryTests(unittest.TestCase):
                 self.assertIn("${CLAUDE_SKILL_DIR}", content)
                 self.assertNotRegex(content, r"(?m)(?:bash|python3) scripts/")
 
-    def test_article_commands_reference_existing_repository_files(self) -> None:
-        article = (ROOT / "article/substack-draft.md").read_text(encoding="utf-8")
-        bash_blocks = re.findall(r"```bash\s*\n(.*?)```", article, flags=re.DOTALL)
-        command_paths = []
-        for block in bash_blocks:
-            command_paths.extend(
-                re.findall(
-                    r"\b(?:bash|python3)\s+[\"']?([^\"'\s\\]+)",
-                    block.replace("\\\n", " "),
-                )
-            )
-        self.assertGreater(len(command_paths), 0, "no repository commands found")
-        for command_path in command_paths:
-            with self.subTest(command_path=command_path):
-                self.assertTrue(
-                    (ROOT / command_path).is_file(),
-                    f"article command path does not exist: {command_path}",
-                )
-
     def test_reddit_verdict_matches_upstream_archive(self) -> None:
         skill = ROOT / "skills/reddit-verdict/SKILL.md"
         digest = hashlib.sha256(skill.read_bytes()).hexdigest()
