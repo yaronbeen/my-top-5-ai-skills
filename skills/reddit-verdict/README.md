@@ -20,7 +20,7 @@ Create a Bright Data account and API key first. Keep the token out of source con
 
 ## About this copy
 
-`SKILL.md` is the exact upstream file, kept byte-for-byte unchanged and pinned by SHA-256. Provenance and hashes are in [`UPSTREAM.md`](UPSTREAM.md). The "Powered by Bright Data" name and the boundaries below live here in the README so the upstream file is never modified.
+`SKILL.md` is the exact upstream file, kept byte-for-byte unchanged and pinned by SHA-256. It was originally published by [ToolMonsters](https://gist.github.com/ToolMonsters/84a4b926a148716a0ff28951642efbbf) and appears in Bright Data's [Automation Library](https://brightdata-automation-library.onrender.com/skill-reddit-verdict.html). Provenance and hashes are in [`UPSTREAM.md`](UPSTREAM.md). The "Powered by Bright Data" name and the boundaries below live here in the README so the upstream file is never modified.
 
 ## Install
 
