@@ -28,3 +28,9 @@ _transcripts/
 
 # Article drafts are kept locally, not shipped in the public repo.
 article/
+
+# Internal maintainer notes, kept local and out of the public repo.
+AGENT.md
+LEARNINGS.md
+TECH_DEBT.md
+handover/
